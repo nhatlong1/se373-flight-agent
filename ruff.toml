@@ -1,0 +1,2 @@
+[lint]
+ignore = ["D401", "CPY001"]
