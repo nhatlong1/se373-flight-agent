@@ -5,8 +5,11 @@ cabin classes, and search query/response containers used across the harness.
 """
 
 from enum import Enum
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+ISO_TIMESTAMP_PATTERN = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$"
 
 
 class CabinClass(str, Enum):
@@ -36,14 +39,32 @@ class Flight(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    flight_number: str = Field(..., description="Airline flight number, e.g. 'VN122'")
-    airline: str = Field(..., description="Operating airline name")
-    origin: str = Field(..., description="Origin airport IATA code, e.g. 'SGN'")
-    destination: str = Field(
-        ..., description="Destination airport IATA code, e.g. 'DAD'"
+    flight_number: str = Field(
+        ..., min_length=2, description="Airline flight number, e.g. 'VN122'"
     )
-    departure_time: str = Field(..., description="Departure ISO timestamp")
-    arrival_time: str = Field(..., description="Arrival ISO timestamp")
+    airline: str = Field(..., min_length=1, description="Operating airline name")
+    origin: str = Field(
+        ...,
+        min_length=3,
+        max_length=3,
+        description="Origin airport IATA code, e.g. 'SGN'",
+    )
+    destination: str = Field(
+        ...,
+        min_length=3,
+        max_length=3,
+        description="Destination airport IATA code, e.g. 'DAD'",
+    )
+    departure_time: str = Field(
+        ...,
+        pattern=ISO_TIMESTAMP_PATTERN,
+        description="Departure ISO timestamp",
+    )
+    arrival_time: str = Field(
+        ...,
+        pattern=ISO_TIMESTAMP_PATTERN,
+        description="Arrival ISO timestamp",
+    )
     price_vnd: int = Field(..., ge=0, description="Ticket fare in VND")
     available_seats: int = Field(..., ge=0, description="Remaining available seats")
     cabin_class: CabinClass = Field(
@@ -52,6 +73,20 @@ class Flight(BaseModel):
     baggage_allowance_kg: int = Field(
         default=23, ge=0, description="Checked baggage in kg"
     )
+
+    @model_validator(mode="after")
+    def _validate_route_and_schedule(self) -> "Flight":
+        """Enforces distinct route endpoints and positive flight duration."""
+        if self.origin.upper() == self.destination.upper():
+            raise ValueError(
+                f"Flight origin and destination must differ; got '{self.origin}'."
+            )
+        if self.arrival_time <= self.departure_time:
+            raise ValueError(
+                f"arrival_time ('{self.arrival_time}') must be strictly after "
+                f"departure_time ('{self.departure_time}')."
+            )
+        return self
 
     @property
     def departure_date(self) -> str:
@@ -82,6 +117,8 @@ class FlightSearchQuery(BaseModel):
         max_price_vnd: Optional upper ceiling for price filter.
     """
 
+    model_config = ConfigDict(frozen=True)
+
     origin: str = Field(
         ..., min_length=3, max_length=3, description="Origin 3-letter IATA"
     )
@@ -95,6 +132,15 @@ class FlightSearchQuery(BaseModel):
         default=None, ge=0, description="Maximum fare budget"
     )
 
+    @model_validator(mode="after")
+    def _validate_distinct_endpoints(self) -> "FlightSearchQuery":
+        """Enforces distinct origin and destination codes on search queries."""
+        if self.origin.upper() == self.destination.upper():
+            raise ValueError(
+                f"Search origin and destination must differ; got '{self.origin}'."
+            )
+        return self
+
 
 class FlightSearchResult(BaseModel):
     """Container for flight search tool responses.
@@ -106,9 +152,22 @@ class FlightSearchResult(BaseModel):
         message: Informative human-readable status message.
     """
 
-    status: str = Field(..., description="Execution status")
+    model_config = ConfigDict(frozen=True)
+
+    status: Literal["ok", "empty", "error"] = Field(
+        ..., description="Execution status"
+    )
     total_found: int = Field(default=0, ge=0, description="Count of flights found")
     flights: list[Flight] = Field(
         default_factory=list, description="Found flights list"
     )
     message: str = Field(default="", description="Descriptive status note")
+
+    @model_validator(mode="after")
+    def _validate_result_consistency(self) -> "FlightSearchResult":
+        """Enforces consistency between status, total_found, and flights list."""
+        if self.total_found != len(self.flights):
+            raise ValueError(
+                f"total_found ({self.total_found}) must equal len(flights) ({len(self.flights)})."
+            )
+        return self

@@ -14,11 +14,14 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate
 
 from flight_agent.harness.base_harness import BaseFlightHarness
+from flight_agent.harness.permission import (
+    FlightDatabaseProtocol,
+    PermissionPolicyProtocol,
+)
 from flight_agent.models.audit import HarnessResult, HarnessStatus
 from flight_agent.models.constraints import FlightConstraints
 from flight_agent.models.plan import PlanSchema
 from flight_agent.tools.flight_tools import FlightToolKit
-from flight_agent.tools.mock_database import MockFlightDatabase
 
 if TYPE_CHECKING:
     from langchain_core.tools import BaseTool
@@ -37,7 +40,8 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
     def __init__(
         self,
         model: BaseChatModel,
-        db: MockFlightDatabase | None = None,
+        db: FlightDatabaseProtocol | None = None,
+        permission_policy: PermissionPolicyProtocol | None = None,
         max_plan_attempts: int = 2,
         human_review_hook: Callable[[PlanSchema], bool] | None = None,
     ) -> None:
@@ -45,12 +49,13 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
 
         Args:
             model: Chat model instance supporting structured output.
-            db: Optional MockFlightDatabase instance.
+            db: Optional FlightDatabaseProtocol instance.
+            permission_policy: Optional PermissionPolicyProtocol instance.
             max_plan_attempts: Number of planning iterations allowed if a plan is rejected.
             human_review_hook: Optional callback taking a PlanSchema and returning bool.
 
         """
-        super().__init__(db=db)
+        super().__init__(db=db, permission_policy=permission_policy)
         self.model: BaseChatModel = model
         self.max_plan_attempts: int = max_plan_attempts
         self.human_review_hook: Callable[[PlanSchema], bool] | None = human_review_hook
@@ -64,13 +69,15 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                     (
                         "You are a flight booking planner. Analyze the goal "
                         "and available flights, then formulate a complete "
-                        "sequential plan using the available tools: "
-                        "book_seat, pay_booking, and get_booking_status. "
+                        "sequential plan using the available tools:\n"
+                        "- book_seat(flight_number: str, passenger_name: str, passenger_email: str, seat_preference: str = 'window')\n"
+                        "- pay_booking(booking_code: str, amount_vnd: int)\n"
+                        "- get_booking_status(booking_code: str)\n"
                         'Use "$booking_code" as a placeholder in parameters '
                         "for the booking reservation code that will be returned "
-                        "dynamically by book_seat. CRITICAL: If NO flight meets "
-                        "ALL user constraints, return an empty plan with zero steps "
-                        "and explain why in contingency_note."
+                        "dynamically by book_seat. CRITICAL: If NO flight with "
+                        "available_seats > 0 meets ALL user constraints, return "
+                        "an empty plan with zero steps and explain why in contingency_note."
                     ),
                 ),
                 (
@@ -111,11 +118,35 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                 resolved[key] = val
         return resolved
 
-    def run(self, constraints: FlightConstraints) -> HarnessResult:
+    def _invoke_planner(
+        self,
+        goal_text: str,
+        flights_payload: list[dict[str, Any]],
+    ) -> Any:
+        """Invokes structured output planner with fallback to function_calling mode."""
+        payload = {
+            "goal": goal_text,
+            "flights_json": str(flights_payload),
+        }
+        try:
+            chain = self.planner_prompt | self.model.with_structured_output(PlanSchema)
+            return chain.invoke(payload)
+        except Exception:
+            chain_fc = self.planner_prompt | self.model.with_structured_output(
+                PlanSchema, method="function_calling"
+            )
+            return chain_fc.invoke(payload)
+
+    def run(
+        self,
+        constraints: FlightConstraints,
+        raw_prompt: str | None = None,
+    ) -> HarnessResult:
         """Execute the Plan-then-Execute lifecycle against the specified constraints.
 
         Args:
             constraints: User constraints data model.
+            raw_prompt: Optional natural-language prompt override for linguistic evaluation.
 
         Returns:
             HarnessResult containing outcome, execution trace, and verification status.
@@ -124,48 +155,100 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
         total_model_calls = 0
         total_tool_calls = 0
         denied_tool_calls = 0
-
-        # Phase 1: Query candidate flights
-        initial_flights = self.db.search_flights(
-            origin=constraints.origin,
-            destination=constraints.destination,
-            date=constraints.date,
+        user_prompt = (
+            raw_prompt if raw_prompt is not None else constraints.to_prompt()
         )
-        flights_payload = [f.model_dump() for f in initial_flights]
+
+        # Phase 1: Query candidate flights through the standard permission + tool pipeline
+        search_args = {
+            "origin": constraints.origin,
+            "destination": constraints.destination,
+            "date": constraints.date,
+        }
+        total_tool_calls += 1
+        search_denial = self.check_permission(
+            tool_name="search_flights",
+            arguments=search_args,
+            constraints=constraints,
+        )
+        if search_denial:
+            denied_tool_calls += 1
+            self.audit.log(
+                tool_name="search_flights",
+                arguments=search_args,
+                permitted=False,
+                denial_reason=search_denial,
+                execution_result=None,
+            )
+            handoff_report = self.create_handoff(
+                reason=f"Initial flight search denied: {search_denial}",
+                constraints=constraints,
+            )
+            return HarnessResult(
+                status=HarnessStatus.HANDOFF,
+                is_done=False,
+                harness_design="Plan-then-Execute",
+                total_model_calls=total_model_calls,
+                total_tool_calls=total_tool_calls,
+                denied_tool_calls=denied_tool_calls,
+                final_booking=None,
+                audit_trail=self.audit.records,
+                handoff=handoff_report,
+                summary=f"Plan-then-Execute harness halted during initial search: {search_denial}",
+            )
+
+        search_tool = self.tools["search_flights"]
+        try:
+            search_res = search_tool.invoke(search_args)
+        except Exception as exc:  # noqa: BLE001
+            search_res = {"status": "error", "error": str(exc)}
+
+        if self.audit.is_empty_result(search_res):
+            search_res = {
+                "status": "error",
+                "error": "Tool 'search_flights' returned empty or corrupt result.",
+            }
+
         self.audit.log(
             tool_name="search_flights",
-            arguments={
-                "origin": constraints.origin,
-                "destination": constraints.destination,
-                "date": constraints.date,
-            },
+            arguments=search_args,
             permitted=True,
             denial_reason=None,
-            execution_result={
-                "count": len(initial_flights),
-                "flights": flights_payload,
-            },
+            execution_result=search_res,
         )
-        total_tool_calls += 1
+
+        if search_res.get("status") != "ok":
+            handoff_report = self.create_handoff(
+                reason=f"Initial flight search failed: {search_res.get('error')}",
+                constraints=constraints,
+            )
+            return HarnessResult(
+                status=HarnessStatus.HANDOFF,
+                is_done=False,
+                harness_design="Plan-then-Execute",
+                total_model_calls=total_model_calls,
+                total_tool_calls=total_tool_calls,
+                denied_tool_calls=denied_tool_calls,
+                final_booking=None,
+                audit_trail=self.audit.records,
+                handoff=handoff_report,
+                summary=f"Plan-then-Execute harness halted due to initial search failure: {search_res.get('error')}",
+            )
+
+        flights_payload: list[dict[str, Any]] = search_res.get("flights", [])
 
         # Phase 2: Plan synthesis
-        planner_chain = self.planner_prompt | self.model.with_structured_output(
-            PlanSchema
-        )
-
         approved_plan: PlanSchema | None = None
+        synthesis_failure_reason = ""
         for attempt in range(1, self.max_plan_attempts + 1):
             total_model_calls += 1
             try:
-                raw_plan = planner_chain.invoke(
-                    {
-                        "goal": constraints.to_prompt(),
-                        "flights_json": str(flights_payload),
-                    },
-                )
+                raw_plan = self._invoke_planner(user_prompt, flights_payload)
             except Exception as exc:  # noqa: BLE001
                 if attempt >= self.max_plan_attempts:
-                    failure_reason = f"Plan synthesis failed after {attempt=}: {exc}"
+                    synthesis_failure_reason = (
+                        f"Plan synthesis failed after {attempt=}: {exc}"
+                    )
                     approved_plan = None
                     break
                 continue
@@ -193,8 +276,12 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
 
         # Check if plan is missing or empty
         if approved_plan is None or approved_plan.is_empty:
+            reason_msg = (
+                synthesis_failure_reason
+                or "Planner returned empty plan: no flights satisfy hard constraints."
+            )
             handoff_report = self.create_handoff(
-                reason="Planner returned empty plan: no flights satisfy hard constraints.",
+                reason=reason_msg,
                 constraints=constraints,
             )
             return HarnessResult(
@@ -235,12 +322,13 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                     arguments=resolved_args,
                     permitted=False,
                     denial_reason=denial_reason,
-                    execution_result={"status": "denied", "error": denial_reason},
+                    execution_result=None,
                 )
                 break
 
             target_tool = self.tools.get(tool_name)
             if target_tool is None:
+                denied_tool_calls += 1
                 execution_failed = True
                 failure_reason = f"Tool '{tool_name}' not registered in harness."
                 self.audit.log(
@@ -248,7 +336,7 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                     arguments=resolved_args,
                     permitted=False,
                     denial_reason=failure_reason,
-                    execution_result={"status": "error", "error": failure_reason},
+                    execution_result=None,
                 )
                 break
 
@@ -258,6 +346,12 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                 execution_failed = True
                 failure_reason = f"Tool '{tool_name}' execution exception: {exc}"
                 result_payload = {"status": "error", "error": str(exc)}
+
+            if self.audit.is_empty_result(result_payload):
+                result_payload = {
+                    "status": "error",
+                    "error": f"Tool '{tool_name}' returned empty or corrupt result.",
+                }
 
             self.audit.log(
                 tool_name=tool_name,

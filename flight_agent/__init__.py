@@ -16,9 +16,11 @@ from flight_agent.core import (
 from flight_agent.harness import (
     AuditLogger,
     BaseFlightHarness,
+    FlightDatabaseProtocol,
     HandoffEngine,
     HarnessVerifier,
     PermissionPolicy,
+    PermissionPolicyProtocol,
 )
 from flight_agent.llm import UITChatModel, UITToolMiddleware, get_llm
 from flight_agent.models import (
@@ -30,10 +32,18 @@ from flight_agent.models import (
     HarnessStatus,
     HybridPlan,
     HybridStage,
+    HybridStageContext,
+    PaymentMethod,
+    PaymentStatus,
     PlanSchema,
     PlanStep,
 )
-from flight_agent.tools import FlightToolKit, MockFlightDatabase
+from flight_agent.tools import (
+    FlightToolKit,
+    HookedDatabase,
+    HookedPermissionPolicy,
+    MockFlightDatabase,
+)
 
 __version__ = "1.0.0"
 
@@ -43,17 +53,24 @@ __all__ = [
     "BookingRecord",
     "Flight",
     "FlightConstraints",
+    "FlightDatabaseProtocol",
     "FlightToolKit",
     "HandoffEngine",
     "HandoffReport",
     "HarnessResult",
     "HarnessStatus",
     "HarnessVerifier",
+    "HookedDatabase",
+    "HookedPermissionPolicy",
     "HybridFlightHarness",
     "HybridPlan",
     "HybridStage",
+    "HybridStageContext",
     "MockFlightDatabase",
+    "PaymentMethod",
+    "PaymentStatus",
     "PermissionPolicy",
+    "PermissionPolicyProtocol",
     "PlanSchema",
     "PlanStep",
     "PlanThenExecuteFlightHarness",

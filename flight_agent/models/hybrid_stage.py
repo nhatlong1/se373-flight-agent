@@ -7,7 +7,9 @@ loop with tool filtering and harness verification before proceeding.
 
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
+
+from flight_agent.models.flight import Flight
 
 
 class StageType(str, Enum):
@@ -29,6 +31,30 @@ class StageStatus(str, Enum):
     SKIPPED = "SKIPPED"
 
 
+class HybridStageContext(BaseModel):
+    """Typed cross-stage state accumulator for the Hybrid harness.
+
+    Attributes:
+        discovered_flights: Full Flight records discovered via search or detail lookups.
+        booking_code: Active reservation identifier produced during the reservation stage.
+        amount_vnd: Active reservation fare in VND.
+    """
+
+    discovered_flights: list[Flight] = Field(
+        default_factory=list,
+        description="Full Flight objects discovered in Stage 1",
+    )
+    booking_code: str | None = Field(
+        default=None,
+        description="Reservation code created in Stage 2",
+    )
+    amount_vnd: int | None = Field(
+        default=None,
+        ge=0,
+        description="Reservation fare in VND",
+    )
+
+
 class HybridStage(BaseModel):
     """A semantic milestone within the Hybrid execution architecture.
 
@@ -42,8 +68,6 @@ class HybridStage(BaseModel):
         status: Current execution status of the stage.
         stage_output: Output summary or data payload produced by the stage.
     """
-
-    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     stage_id: int = Field(..., ge=1, description="Sequential stage index")
     stage_type: StageType = Field(..., description="Stage semantic category")

@@ -15,6 +15,8 @@ from flight_agent.models.booking import (
     BookingStatus,
     PassengerDetails,
     PaymentDetails,
+    PaymentMethod,
+    PaymentStatus,
 )
 from flight_agent.models.constraints import FlightConstraints
 from flight_agent.models.flight import (
@@ -26,6 +28,7 @@ from flight_agent.models.flight import (
 from flight_agent.models.hybrid_stage import (
     HybridPlan,
     HybridStage,
+    HybridStageContext,
     StageStatus,
     StageType,
 )
@@ -44,8 +47,11 @@ __all__ = [
     "HarnessStatus",
     "HybridPlan",
     "HybridStage",
+    "HybridStageContext",
     "PassengerDetails",
     "PaymentDetails",
+    "PaymentMethod",
+    "PaymentStatus",
     "PlanSchema",
     "PlanStep",
     "StageStatus",

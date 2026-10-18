@@ -20,16 +20,21 @@ from langchain_core.messages import (
 )
 
 from flight_agent.harness.base_harness import BaseFlightHarness
+from flight_agent.harness.permission import (
+    FlightDatabaseProtocol,
+    PermissionPolicyProtocol,
+)
 from flight_agent.models.audit import HarnessResult, HarnessStatus
 from flight_agent.models.constraints import FlightConstraints
+from flight_agent.models.flight import Flight
 from flight_agent.models.hybrid_stage import (
     HybridPlan,
     HybridStage,
+    HybridStageContext,
     StageStatus,
     StageType,
 )
 from flight_agent.tools.flight_tools import FlightToolKit
-from flight_agent.tools.mock_database import MockFlightDatabase
 
 if TYPE_CHECKING:
     from langchain_core.tools import BaseTool
@@ -47,7 +52,8 @@ class HybridFlightHarness(BaseFlightHarness):
     def __init__(
         self,
         model: BaseChatModel,
-        db: MockFlightDatabase | None = None,
+        db: FlightDatabaseProtocol | None = None,
+        permission_policy: PermissionPolicyProtocol | None = None,
         stage_step_limit: int = 4,
     ) -> None:
         """Initialise The Hybrid harness.
@@ -56,21 +62,27 @@ class HybridFlightHarness(BaseFlightHarness):
 
         Args:
             model: Chat model instance supporting tool calling.
-            db: Optional MockFlightDatabase instance.
+            db: Optional FlightDatabaseProtocol instance.
+            permission_policy: Optional PermissionPolicyProtocol instance.
             stage_step_limit: Step budget for each stage's micro-ReAct loop.
 
         """
-        super().__init__(db=db)
+        super().__init__(db=db, permission_policy=permission_policy)
         self.model: BaseChatModel = model
         self.stage_step_limit: int = stage_step_limit
         self.toolkit: FlightToolKit = FlightToolKit(self.db)
         self.tools: dict[str, BaseTool] = {t.name: t for t in self.toolkit.get_tools()}
 
-    def _build_default_macro_plan(self, constraints: FlightConstraints) -> HybridPlan:
+    def _build_default_macro_plan(
+        self,
+        constraints: FlightConstraints,
+        user_goal: str | None = None,
+    ) -> HybridPlan:
         """Construct canonical semantic milestone plan for flight booking.
 
         Args:
             constraints: User booking constraints.
+            user_goal: Optional natural-language prompt override.
 
         Returns:
             Configured HybridPlan with Discovery, Reservation, Settlement, Verification
@@ -79,7 +91,7 @@ class HybridFlightHarness(BaseFlightHarness):
         """
         return HybridPlan(
             plan_id="macro-flight-plan-01",
-            user_goal=constraints.to_prompt(),
+            user_goal=user_goal if user_goal is not None else constraints.to_prompt(),
             stages=[
                 HybridStage(
                     stage_id=1,
@@ -116,18 +128,36 @@ class HybridFlightHarness(BaseFlightHarness):
             ],
         )
 
+    @staticmethod
+    def _upsert_discovered_flight(
+        stage_context: HybridStageContext,
+        flight_dict: dict[str, Any],
+    ) -> None:
+        """Validates and upserts a Flight record into stage_context.discovered_flights."""
+        try:
+            flight_obj = Flight.model_validate(flight_dict)
+        except Exception:  # noqa: BLE001
+            return
+        for idx, existing in enumerate(stage_context.discovered_flights):
+            if existing.flight_number.upper() == flight_obj.flight_number.upper():
+                stage_context.discovered_flights[idx] = flight_obj
+                return
+        stage_context.discovered_flights.append(flight_obj)
+
     def _execute_micro_react_stage(
         self,
         stage: HybridStage,
         constraints: FlightConstraints,
-        stage_context: dict[str, Any],
+        stage_context: HybridStageContext,
+        user_goal: str,
     ) -> tuple[bool, str | None, int, int, int]:
         """Execute a bounded ReAct loop scoped to an individual milestone stage.
 
         Args:
             stage: Active HybridStage to execute.
             constraints: Hard constraints data model.
-            stage_context: Shared state accumulated across stages.
+            stage_context: Typed state accumulated across stages.
+            user_goal: Natural-language user goal string.
 
         Returns:
             Tuple of (is_stage_success, failure_reason, model_calls, tool_calls, denied_calls).
@@ -144,8 +174,8 @@ class HybridFlightHarness(BaseFlightHarness):
             f"You are executing Stage {stage.stage_id}: '{stage.name}'.\n"
             f"Stage Objective: {stage.objective}\n"
             f"Allowed Tools for this stage: {stage.allowed_tools}\n"
-            f"Global User Constraints: {constraints.to_prompt()}\n"
-            f"Accumulated Context from prior stages: {stage_context}\n"
+            f"Global User Constraints: {user_goal}\n"
+            f"Accumulated Context from prior stages: {stage_context.model_dump()}\n"
             "Only invoke tools permitted for this stage. "
             "When the stage objective is achieved, "
             "provide your final concise confirmation."
@@ -160,6 +190,7 @@ class HybridFlightHarness(BaseFlightHarness):
         tool_calls = 0
         denied_calls = 0
         last_denial_reason = ""
+        loop_detected = False
 
         bound_model = (
             self.model.bind_tools(list(stage_tools.values()))
@@ -175,6 +206,10 @@ class HybridFlightHarness(BaseFlightHarness):
             emitted_calls = getattr(response, "tool_calls", None) or []
             if not emitted_calls:
                 # Stage ReAct loop concluded with text output
+                last_text = (
+                    response.content if isinstance(response.content, str) else ""
+                )
+                stage.stage_output = last_text
                 break
 
             for call in emitted_calls:
@@ -184,13 +219,36 @@ class HybridFlightHarness(BaseFlightHarness):
                 call_id = call.get("id", f"call_stage_{stage.stage_id}_{tool_calls}")
 
                 # Check if placeholder is needed from previous stages
-                if "$booking_code" in str(raw_args) and "booking_code" in stage_context:
+                if "$booking_code" in str(raw_args) and stage_context.booking_code:
                     raw_args = {
                         k: (
-                            stage_context["booking_code"] if v == "$booking_code" else v
+                            stage_context.booking_code if v == "$booking_code" else v
                         )
                         for k, v in raw_args.items()
                     }
+
+                if self.audit.is_looping(t_name, raw_args, threshold=3):
+                    loop_detected = True
+                    denied_calls += 1
+                    err_msg = (
+                        f"Infinite loop detected: tool '{t_name}' already invoked 3 times "
+                        f"with identical arguments: {raw_args}."
+                    )
+                    last_denial_reason = err_msg
+                    self.audit.log(
+                        tool_name=t_name,
+                        arguments=raw_args,
+                        permitted=False,
+                        denial_reason=err_msg,
+                        execution_result=None,
+                    )
+                    messages.append(
+                        ToolMessage(
+                            content=json.dumps({"status": "denied", "error": err_msg}),
+                            tool_call_id=call_id,
+                        ),
+                    )
+                    break
 
                 # reject disallowed tools in current stage
                 if t_name not in stage.allowed_tools:
@@ -199,12 +257,13 @@ class HybridFlightHarness(BaseFlightHarness):
                         f"Blocked: Tool '{t_name}' is not allowed in Stage {stage.stage_id} "
                         f"('{stage.name}'). Permitted tools: {stage.allowed_tools}."
                     )
+                    last_denial_reason = err_msg
                     self.audit.log(
                         tool_name=t_name,
                         arguments=raw_args,
                         permitted=False,
                         denial_reason=err_msg,
-                        execution_result={"status": "denied", "error": err_msg},
+                        execution_result=None,
                     )
                     messages.append(
                         ToolMessage(
@@ -229,7 +288,7 @@ class HybridFlightHarness(BaseFlightHarness):
                         arguments=raw_args,
                         permitted=False,
                         denial_reason=denial_reason,
-                        execution_result={"status": "denied", "error": denial_reason},
+                        execution_result=None,
                     )
                     messages.append(
                         ToolMessage(
@@ -244,13 +303,19 @@ class HybridFlightHarness(BaseFlightHarness):
                 # execute permitted tool
                 target_tool = stage_tools.get(t_name)
                 try:
-                    tool_res: dict[str, dict[str, str] | str] = (
+                    tool_res: dict[str, Any] = (
                         target_tool.invoke(raw_args)
                         if target_tool
                         else {"status": "error", "error": f"Tool '{t_name}' missing."}
                     )
                 except Exception as exc:  # noqa: BLE001
                     tool_res = {"status": "error", "error": str(exc)}
+
+                if self.audit.is_empty_result(tool_res):
+                    tool_res = {
+                        "status": "error",
+                        "error": f"Tool '{t_name}' returned empty or corrupt result.",
+                    }
 
                 self.audit.log(
                     tool_name=t_name,
@@ -268,33 +333,38 @@ class HybridFlightHarness(BaseFlightHarness):
                     ),
                 )
 
-                # update stage context with output entities
+                # update stage context with full typed entities
                 if isinstance(tool_res, dict):
-                    if "booking_code" in tool_res:
-                        stage_context["booking_code"] = tool_res["booking_code"]
-                    if "amount_vnd" in tool_res:
-                        stage_context["amount_vnd"] = tool_res["amount_vnd"]
-                    if "flights" in tool_res:
-                        stage_context["flights_discovered"] = len(tool_res["flights"])
-                        stage_context["available_flights"] = [
-                            {
-                                "flight_number": f.get("flight_number")
-                                or f.get("flight"),
-                                "departure_time": f.get("departure_time")
-                                or f.get("depart"),
-                                "price_vnd": f.get("price_vnd") or f.get("price"),
-                            }
-                            for f in tool_res["flights"]
-                            if isinstance(f, dict)
-                        ]
+                    if "booking_code" in tool_res and isinstance(
+                        tool_res["booking_code"], str
+                    ):
+                        stage_context.booking_code = tool_res["booking_code"]
+                    if "amount_vnd" in tool_res and isinstance(
+                        tool_res["amount_vnd"], int
+                    ):
+                        stage_context.amount_vnd = tool_res["amount_vnd"]
+                    if "flights" in tool_res and isinstance(tool_res["flights"], list):
+                        for f_item in tool_res["flights"]:
+                            if isinstance(f_item, dict):
+                                self._upsert_discovered_flight(stage_context, f_item)
+                    if "flight" in tool_res and isinstance(tool_res["flight"], dict):
+                        self._upsert_discovered_flight(stage_context, tool_res["flight"])
                     if tool_res.get("status") in ("error", "not_found"):
                         last_denial_reason = str(tool_res.get("error"))
                         continue
 
+            if loop_detected:
+                stage.status = StageStatus.FAILED
+                return (
+                    False,
+                    last_denial_reason,
+                    model_calls,
+                    tool_calls,
+                    denied_calls,
+                )
+
         # verify stage post-conditions
-        if stage.stage_type == StageType.RESERVATION and not stage_context.get(
-            "booking_code",
-        ):
+        if stage.stage_type == StageType.RESERVATION and not stage_context.booking_code:
             stage.status = StageStatus.FAILED
             return (
                 False,
@@ -306,8 +376,9 @@ class HybridFlightHarness(BaseFlightHarness):
             )
 
         if stage.stage_type == StageType.SETTLEMENT:
-            b_code = stage_context.get("booking_code")
-            b_rec = self.db.get_booking(b_code) if b_code else None
+            raw_db: FlightDatabaseProtocol = getattr(self.db, "raw_db", self.db)
+            b_code = stage_context.booking_code
+            b_rec = raw_db.get_booking(b_code) if b_code else None
             if not b_rec or not b_rec.is_paid:
                 stage.status = StageStatus.FAILED
                 return (
@@ -322,19 +393,27 @@ class HybridFlightHarness(BaseFlightHarness):
         stage.status = StageStatus.COMPLETED
         return True, None, model_calls, tool_calls, denied_calls
 
-    def run(self, constraints: FlightConstraints) -> HarnessResult:
+    def run(
+        self,
+        constraints: FlightConstraints,
+        raw_prompt: str | None = None,
+    ) -> HarnessResult:
         """Execute the macro-plan of stages. Each stage run a bounded micro-ReAct loop.
 
         Args:
             constraints: User constraints data model.
+            raw_prompt: Optional natural-language prompt override for linguistic evaluation.
 
         Returns:
             HarnessResult containing aggregate trace, stage outcomes, and ledger
                 verification.
 
         """
-        macro_plan = self._build_default_macro_plan(constraints)
-        stage_context: dict[str, Any] = {}
+        user_goal = (
+            raw_prompt if raw_prompt is not None else constraints.to_prompt()
+        )
+        macro_plan = self._build_default_macro_plan(constraints, user_goal=user_goal)
+        stage_context = HybridStageContext()
 
         total_model_calls = 0
         total_tool_calls = 0
@@ -349,6 +428,7 @@ class HybridFlightHarness(BaseFlightHarness):
                     stage=stage,
                     constraints=constraints,
                     stage_context=stage_context,
+                    user_goal=user_goal,
                 )
             )
             total_model_calls += m_calls

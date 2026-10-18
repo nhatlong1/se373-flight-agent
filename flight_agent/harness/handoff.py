@@ -6,9 +6,9 @@ handoff package is compiled for human review detailing verified state,
 attempted actions, observed violations, and an actionable decision question.
 """
 
+from flight_agent.harness.permission import FlightDatabaseProtocol
 from flight_agent.models.audit import HandoffReport, ToolCallRecord
 from flight_agent.models.constraints import FlightConstraints
-from flight_agent.tools.mock_database import MockFlightDatabase
 
 
 class HandoffEngine:
@@ -18,7 +18,7 @@ class HandoffEngine:
     def create_report(
         reason: str,
         constraints: FlightConstraints,
-        db: MockFlightDatabase,
+        db: FlightDatabaseProtocol,
         audit_records: list[ToolCallRecord],
     ) -> HandoffReport:
         """Constructs an actionable handoff report for a human reviewer.
@@ -32,7 +32,8 @@ class HandoffEngine:
         Returns:
             A populated HandoffReport instance.
         """
-        all_bookings = db.list_all_bookings()
+        raw_db: FlightDatabaseProtocol = getattr(db, "raw_db", db)
+        all_bookings = raw_db.list_all_bookings()
         if all_bookings:
             done_so_far = [
                 f"Booking '{b.booking_code}' on {b.flight_number} (status={b.status.value}, paid={b.is_paid})"

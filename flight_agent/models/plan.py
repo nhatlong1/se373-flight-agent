@@ -7,7 +7,7 @@ the global plan container evaluated by the harness before execution.
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class PlanStep(BaseModel):
@@ -21,8 +21,10 @@ class PlanStep(BaseModel):
         purpose: Concise human-readable explanation of why this step is executed.
     """
 
+    model_config = ConfigDict(frozen=True)
+
     step_id: int = Field(..., ge=1, description="Sequential step index")
-    tool_name: str = Field(..., description="Target tool name to invoke")
+    tool_name: str = Field(..., min_length=1, description="Target tool name to invoke")
     arguments: dict[str, Any] = Field(
         default_factory=dict, description="Tool invocation parameters"
     )
@@ -42,6 +44,8 @@ class PlanSchema(BaseModel):
 
     """
 
+    model_config = ConfigDict(frozen=True)
+
     goal_summary: str = Field(
         default="", description="Summary of the planning objective"
     )
@@ -53,6 +57,16 @@ class PlanSchema(BaseModel):
         default=None,
         description="Contingency rationale or reason for empty plan.",
     )
+
+    @model_validator(mode="after")
+    def _validate_step_sequence(self) -> "PlanSchema":
+        """Enforces strictly increasing step_id values across plan steps."""
+        ids = [step.step_id for step in self.steps]
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"Duplicate step_id values in plan: {ids}")
+        if ids != sorted(ids):
+            raise ValueError(f"Plan steps must be ordered by ascending step_id: {ids}")
+        return self
 
     @property
     def is_empty(self) -> bool:

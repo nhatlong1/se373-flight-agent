@@ -10,7 +10,11 @@ from typing import Any
 
 from flight_agent.harness.audit_logger import AuditLogger
 from flight_agent.harness.handoff import HandoffEngine
-from flight_agent.harness.permission import PermissionPolicy
+from flight_agent.harness.permission import (
+    FlightDatabaseProtocol,
+    PermissionPolicy,
+    PermissionPolicyProtocol,
+)
 from flight_agent.harness.verifier import HarnessVerifier
 from flight_agent.models.audit import HandoffReport, HarnessResult
 from flight_agent.models.booking import BookingRecord
@@ -22,17 +26,28 @@ class BaseFlightHarness(ABC):
     """Abstract base class for all flight agent harness designs.
 
     Attributes:
-        db: Target MockFlightDatabase simulating airline operations.
+        db: Target database simulating airline operations.
+        permission_policy: Policy engine evaluating pre-execution tool calls.
         audit: AuditLogger tracking every intercepted tool call.
     """
 
-    def __init__(self, db: MockFlightDatabase | None = None) -> None:
-        """Initializes the base harness with an optional database instance.
+    def __init__(
+        self,
+        db: FlightDatabaseProtocol | None = None,
+        permission_policy: PermissionPolicyProtocol | None = None,
+    ) -> None:
+        """Initializes the base harness with optional database and permission policy instances.
 
         Args:
-            db: Optional MockFlightDatabase. If omitted, a fresh database is created.
+            db: Optional FlightDatabaseProtocol instance. Defaults to a fresh MockFlightDatabase.
+            permission_policy: Optional PermissionPolicyProtocol instance. Defaults to PermissionPolicy().
         """
-        self.db: MockFlightDatabase = db if db is not None else MockFlightDatabase()
+        self.db: FlightDatabaseProtocol = (
+            db if db is not None else MockFlightDatabase()
+        )
+        self.permission_policy: PermissionPolicyProtocol = (
+            permission_policy if permission_policy is not None else PermissionPolicy()
+        )
         self.audit: AuditLogger = AuditLogger()
 
     def check_permission(
@@ -51,7 +66,7 @@ class BaseFlightHarness(ABC):
         Returns:
             None if allowed; refusal reason string if blocked.
         """
-        return PermissionPolicy.evaluate(
+        return self.permission_policy.evaluate(
             tool_name=tool_name,
             arguments=arguments,
             constraints=constraints,
@@ -97,11 +112,16 @@ class BaseFlightHarness(ABC):
         )
 
     @abstractmethod
-    def run(self, constraints: FlightConstraints) -> HarnessResult:
+    def run(
+        self,
+        constraints: FlightConstraints,
+        raw_prompt: str | None = None,
+    ) -> HarnessResult:
         """Executes the flight agent harness against the specified constraints.
 
         Args:
             constraints: Goal specifications and guardrails.
+            raw_prompt: Optional natural-language prompt override for linguistic evaluation.
 
         Returns:
             Aggregate HarnessResult containing status, audit trace, and outcome.

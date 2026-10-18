@@ -21,10 +21,13 @@ from langchain_core.messages import (
 from langchain_core.tools import BaseTool
 
 from flight_agent.harness.base_harness import BaseFlightHarness
+from flight_agent.harness.permission import (
+    FlightDatabaseProtocol,
+    PermissionPolicyProtocol,
+)
 from flight_agent.models.audit import HarnessResult, HarnessStatus
 from flight_agent.models.constraints import FlightConstraints
 from flight_agent.tools.flight_tools import FlightToolKit
-from flight_agent.tools.mock_database import MockFlightDatabase
 
 
 class ReActFlightHarness(BaseFlightHarness):
@@ -39,19 +42,21 @@ class ReActFlightHarness(BaseFlightHarness):
     def __init__(
         self,
         model: BaseChatModel,
-        db: MockFlightDatabase | None = None,
+        db: FlightDatabaseProtocol | None = None,
+        permission_policy: PermissionPolicyProtocol | None = None,
         max_iterations: int = 10,
         system_prompt: str | None = None,
     ) -> None:
-        """Initializes the ReAct harness with model, database, and iteration limit.
+        """Initializes the ReAct harness with model, database, permission policy, and iteration limit.
 
         Args:
             model: Chat model instance supporting tool calling.
-            db: Optional MockFlightDatabase instance.
+            db: Optional FlightDatabaseProtocol instance.
+            permission_policy: Optional PermissionPolicyProtocol instance.
             max_iterations: Maximum model reasoning steps permitted.
             system_prompt: Optional custom system instructions.
         """
-        super().__init__(db=db)
+        super().__init__(db=db, permission_policy=permission_policy)
         self.model: BaseChatModel = model
         self.max_iterations: int = max_iterations
         self.toolkit: FlightToolKit = FlightToolKit(self.db)
@@ -66,18 +71,26 @@ class ReActFlightHarness(BaseFlightHarness):
             "Stop and explain the limitation."
         )
 
-    def run(self, constraints: FlightConstraints) -> HarnessResult:
+    def run(
+        self,
+        constraints: FlightConstraints,
+        raw_prompt: str | None = None,
+    ) -> HarnessResult:
         """Executes the ReAct loop until task completion, constraint denial, or budget exhaustion.
 
         Args:
             constraints: User booking requirements stored as structured data.
+            raw_prompt: Optional natural-language prompt override for linguistic evaluation.
 
         Returns:
             Comprehensive HarnessResult detailing final verification status and audit trace.
         """
+        user_prompt = (
+            raw_prompt if raw_prompt is not None else constraints.to_prompt()
+        )
         messages: list[BaseMessage] = [
             SystemMessage(content=self.system_prompt),
-            HumanMessage(content=constraints.to_prompt()),
+            HumanMessage(content=user_prompt),
         ]
 
         total_model_calls = 0
@@ -111,11 +124,11 @@ class ReActFlightHarness(BaseFlightHarness):
                 raw_args: dict[str, Any] = call.get("args", {})
                 call_id: str = call.get("id", f"call_{total_tool_calls}")
 
-                # Anomaly / Loop Detection when the same call repeated >= 3 times
+                # Anomaly / Loop Detection when the same call already occurred >= 3 times
                 if self.audit.is_looping(tool_name, raw_args, threshold=3):
                     loop_detected = True
                     denial_reason = (
-                        f"Infinite loop detected: tool '{tool_name}' invoked 3 times "
+                        f"Infinite loop detected: tool '{tool_name}' already invoked 3 times "
                         f"with identical arguments: {raw_args}."
                     )
                     self.audit.log(
@@ -123,7 +136,7 @@ class ReActFlightHarness(BaseFlightHarness):
                         arguments=raw_args,
                         permitted=False,
                         denial_reason=denial_reason,
-                        execution_result={"status": "denied", "error": denial_reason},
+                        execution_result=None,
                     )
                     denied_tool_calls += 1
                     termination_reason = denial_reason
@@ -155,7 +168,7 @@ class ReActFlightHarness(BaseFlightHarness):
                         arguments=raw_args,
                         permitted=False,
                         denial_reason=denial_reason,
-                        execution_result=blocked_result,
+                        execution_result=None,
                     )
                     messages.append(
                         ToolMessage(
@@ -214,7 +227,8 @@ class ReActFlightHarness(BaseFlightHarness):
             else ""
         )
         fake_facts = self.audit.ungrounded_facts(
-            final_answer, prompt_context=constraints.to_prompt()
+            final_answer,
+            prompt_context=f"{user_prompt} {constraints.to_prompt()}",
         )
         if fake_facts:
             termination_reason = f"Tool hallucination detected: facts {fake_facts} do not come from any tool result."

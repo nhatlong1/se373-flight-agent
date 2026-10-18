@@ -84,13 +84,10 @@ class TestModels(unittest.TestCase):
 
     def test_booking_record_verification(self) -> None:
         """Verifies booking satisfaction evaluation."""
-        passenger = PassengerDetails(full_name="Nguyen Van A", email="a@example.com")
+        passenger = PassengerDetails(full_name="Nguyễn Văn A", email="a@example.com")
         booking = BookingRecord(
             booking_code="VN122-RES-1001",
             flight_number="VN122",
-            origin="SGN",
-            destination="DAD",
-            departure_time="2026-10-07T08:10:00",
             passenger=passenger,
             assigned_seat="12A",
             amount_vnd=1_850_000,
@@ -101,7 +98,7 @@ class TestModels(unittest.TestCase):
         # Unpaid hold should not be fully satisfied
         self.assertFalse(self.constraints.is_booking_satisfied(booking))
 
-        # Paid booking should be satisfied
+        # Paid booking should be satisfied (including diacritic match with constraints' "Nguyen Van A")
         paid_booking = booking.model_copy(
             update={"status": BookingStatus.CONFIRMED, "is_paid": True}
         )

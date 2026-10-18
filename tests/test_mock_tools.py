@@ -56,7 +56,11 @@ class TestMockTools(unittest.TestCase):
     def test_tool_toolkit_flow(self) -> None:
         """Verifies tool invocation flow through LangChain BaseTool wrappers."""
         book_res = self.tools["book_seat"].invoke(
-            {"flight_number": "VN122", "passenger_name": "Tran Van C"}
+            {
+                "flight_number": "VN122",
+                "passenger_name": "Tran Van C",
+                "passenger_email": "c@example.com",
+            }
         )
         self.assertEqual(book_res["status"], "ok")
         code = book_res["booking_code"]
