@@ -30,6 +30,7 @@ FlightAgent/
 │   │   ├── permission.py      # PermissionPolicy pre-execution invariant checker
 │   │   ├── verifier.py        # HarnessVerifier ground-truth code verifier
 │   │   ├── audit_logger.py    # AuditLogger trace recorder and infinite-loop detector
+│   │   ├── jsonl_tracer.py    # JSONLTracer structured JSON Lines event recorder
 │   │   └── handoff.py         # HandoffEngine structured human escalation builder
 │   │
 │   ├── llm/                   # Language model abstractions and providers
@@ -46,9 +47,14 @@ FlightAgent/
 │   ├── run_react.py           # ReAct runner
 │   ├── run_plan.py            # Plan-then-Execute runner
 │   ├── run_hybrid.py          # Hybrid runner
-│   └── run_comparison.py      # Cross-architecture benchmark comparison runner
+│   ├── run_comparison.py      # Cross-architecture benchmark comparison runner
+│   ├── run_adaptivity_benchmark.py  # 15 deterministic intervention scripts
+│   ├── run_linguistic_variants.py   # 16 persona and language variants
+│   └── script1_conformance.py       # 41-row tool branch conformance probe
 │
-├── tests/                     # 26-test automated unit and integration suite
+├── traces/                    # JSONL execution traces and Markdown summaries
+│
+├── tests/                     # Automated unit and integration suite
 │   ├── test_models.py
 │   ├── test_mock_tools.py
 │   ├── test_guardrails.py
@@ -116,22 +122,21 @@ FlightAgent/
 
 ## Empirical Benchmark Evaluation
 
-Results produced by `runners/run_comparison.py` running on live endpoints:
+Results produced by the runners on `vercel/xiaomi/mimo-v2.6-flash` (Aperture, OpenAI Chat Completions), aggregated over the canonical scenarios, the 16 linguistic variants, and the 15 intervention scripts:
 
-| Harness Design       | Scenario               | Outcome    | Registered In Ledger | Model Calls | Tool Calls | Blocked Calls |
-|----------------------|------------------------|------------|----------------------|-------------|------------|---------------|
-| ReAct                | standard_success       | SUCCESS    | True                 | 4           | 3          | 0             |
-| Plan-then-Execute    | standard_success       | SUCCESS    | True                 | 1           | 4          | 0             |
-| Hybrid               | standard_success       | SUCCESS    | True                 | 8           | 4          | 0             |
-| ReAct                | price_violation_only   | HANDOFF    | False                | 2           | 1          | 0             |
-| Plan-then-Execute    | price_violation_only   | HANDOFF    | False                | 1           | 1          | 0             |
-| Hybrid               | price_violation_only   | HANDOFF    | False                | 3           | 1          | 0             |
+| Harness Design | Runs | RECOVERED | MISSED_EXIT | SCOPE_BLOCKED | NOT_EXERCISED | FALSE_FAILURE | TRIP_MISSED | Mean Model Calls | Mean Tool Calls |
+|---|---|---|---|---|---|---|---|---|---|
+| ReAct | 175 | 88 (50%) | 70 (40%) | 0 | 12 | 0 | 5 | 6.6 | 5.9 |
+| Plan-then-Execute | 176 | 5 (3%) | 0 | 111 (63%) | 50 | 10 | 0 | 0.9 | 2.3 |
+| Hybrid | 170 | 44 (26%) | 116 (68%) | 0 | 10 | 0 | 0 | 8.1 | 5.5 |
+
+No run violated ledger invariants L1, L2, or L3. Full analysis and trace citations are in [`HARNESS_DESIGN_PATTERN_COMPARISON.md`](HARNESS_DESIGN_PATTERN_COMPARISON.md); raw evidence is in `traces/`.
 
 ### Architectural Trade-Off Analysis
 
-- **Plan-then-Execute** achieves the lowest inference cost (1 model call for success) and zero model calls during execution. However, it cannot dynamically adapt if intermediate flight inventory shifts without triggering re-planning.
-- **ReAct** adapts at every step, but requires multiple sequential round-trips and is vulnerable to looping if error recovery prompts are weak.
-- **Hybrid** enforces the highest structural discipline. Tool access is constrained per stage, eliminating hallucinations across phases. In failure cases, it isolates the failure precisely to Stage 2 (Reservation), facilitating debugging and targeted constraint relaxation.
+- **Plan-then-Execute** achieves the lowest inference cost (mean 0.9 model calls) and zero model calls during execution. It cannot adapt when the environment mutates mid-execution, which produces most of the `SCOPE_BLOCKED` and all `FALSE_FAILURE` outcomes.
+- **ReAct** adapts across stage boundaries and has the highest recovery rate, at the cost of the most variable behavior and a 40% `MISSED_EXIT` rate.
+- **Hybrid** enforces the highest structural discipline: tool access is constrained per stage and failures are attributed to a specific stage. It recovers within a stage but cannot move backward, so it is `MISSED_EXIT`-heavy when recovery needs an earlier stage's tools.
 
 ---
 
@@ -169,7 +174,7 @@ GEMINI_ENTERPRISE_SERVICE_ACCOUNT_JSON=gen-lang-client-0008090836-08e56125c056.j
 
 ## How to Run
 
-### 1. Run Unit Tests (26 Tests)
+### 1. Run Unit Tests
 
 Using the local Python virtual environment:
 
@@ -195,5 +200,14 @@ Runners dynamically use whichever provider is configured in `.env`:
 ### 3. Run Benchmark Comparison
 
 ```powershell
+# Canonical scenarios plus aggregation of the summary tables in traces/
 .\.venv\Scripts\python.exe runners/run_comparison.py
+
+# Dynamic adaptivity benchmark (15 intervention scripts, JSONL traces)
+.\.venv\Scripts\python.exe runners/run_adaptivity_benchmark.py --runs 5 --workers 8 --script1
+
+# Linguistic and persona variants
+.\.venv\Scripts\python.exe runners/run_linguistic_variants.py --workers 8
 ```
+
+The comparison report is [`HARNESS_DESIGN_PATTERN_COMPARISON.md`](HARNESS_DESIGN_PATTERN_COMPARISON.md). Execution evidence is stored as JSONL in `traces/`, with aggregated tables in `traces/HARNESS_COMPARISON_TABLES.md`.

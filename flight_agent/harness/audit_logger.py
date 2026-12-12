@@ -123,7 +123,9 @@ class AuditLogger:
             for rec in self._records
             if rec.execution_result is not None
         ]
-        tool_text = json.dumps(tool_payloads) + " " + str(prompt_context)
+        tool_text = (
+            json.dumps(tool_payloads) + " " + str(prompt_context)
+        ).replace(",", "")
 
         facts: list[str] = []
         flight_codes = re.findall(r"\b[A-Z]{2}\d{3}\b", answer)

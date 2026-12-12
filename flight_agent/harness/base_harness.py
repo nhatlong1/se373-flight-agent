@@ -10,6 +10,7 @@ from typing import Any
 
 from flight_agent.harness.audit_logger import AuditLogger
 from flight_agent.harness.handoff import HandoffEngine
+from flight_agent.harness.jsonl_tracer import JSONLTracer
 from flight_agent.harness.permission import (
     FlightDatabaseProtocol,
     PermissionPolicy,
@@ -35,12 +36,14 @@ class BaseFlightHarness(ABC):
         self,
         db: FlightDatabaseProtocol | None = None,
         permission_policy: PermissionPolicyProtocol | None = None,
+        tracer: JSONLTracer | None = None,
     ) -> None:
-        """Initializes the base harness with optional database and permission policy instances.
+        """Initializes the base harness with optional database, policy, and tracer instances.
 
         Args:
             db: Optional FlightDatabaseProtocol instance. Defaults to a fresh MockFlightDatabase.
             permission_policy: Optional PermissionPolicyProtocol instance. Defaults to PermissionPolicy().
+            tracer: Optional JSONLTracer recording structured execution events.
         """
         self.db: FlightDatabaseProtocol = (
             db if db is not None else MockFlightDatabase()
@@ -49,6 +52,23 @@ class BaseFlightHarness(ABC):
             permission_policy if permission_policy is not None else PermissionPolicy()
         )
         self.audit: AuditLogger = AuditLogger()
+        self.tracer: JSONLTracer | None = tracer
+
+    def trace(
+        self,
+        event: str,
+        stage: int | str | None = None,
+        details: Any = None,
+    ) -> None:
+        """Records a structured event on the tracer when one is attached.
+
+        Args:
+            event: Event taxonomy identifier.
+            stage: Optional stage number or label.
+            details: Optional structured payload.
+        """
+        if self.tracer is not None:
+            self.tracer.record(event=event, stage=stage, details=details)
 
     def check_permission(
         self,

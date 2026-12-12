@@ -14,6 +14,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate
 
 from flight_agent.harness.base_harness import BaseFlightHarness
+from flight_agent.harness.jsonl_tracer import JSONLTracer
 from flight_agent.harness.permission import (
     FlightDatabaseProtocol,
     PermissionPolicyProtocol,
@@ -44,6 +45,7 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
         permission_policy: PermissionPolicyProtocol | None = None,
         max_plan_attempts: int = 2,
         human_review_hook: Callable[[PlanSchema], bool] | None = None,
+        tracer: JSONLTracer | None = None,
     ) -> None:
         """Initialize the Plan-then-Execute harness.
 
@@ -53,9 +55,10 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
             permission_policy: Optional PermissionPolicyProtocol instance.
             max_plan_attempts: Number of planning iterations allowed if a plan is rejected.
             human_review_hook: Optional callback taking a PlanSchema and returning bool.
+            tracer: Optional JSONLTracer recording structured execution events.
 
         """
-        super().__init__(db=db, permission_policy=permission_policy)
+        super().__init__(db=db, permission_policy=permission_policy, tracer=tracer)
         self.model: BaseChatModel = model
         self.max_plan_attempts: int = max_plan_attempts
         self.human_review_hook: Callable[[PlanSchema], bool] | None = human_review_hook
@@ -77,7 +80,16 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                         "for the booking reservation code that will be returned "
                         "dynamically by book_seat. CRITICAL: If NO flight with "
                         "available_seats > 0 meets ALL user constraints, return "
-                        "an empty plan with zero steps and explain why in contingency_note."
+                        "an empty plan with zero steps and explain why in contingency_note.\n"
+                        "STRICT OUTPUT CONTRACT: your response is consumed directly by an "
+                        "automated parser. Emit exactly one raw JSON object and nothing else. "
+                        "Do not emit markdown code fences, conversational preambles, "
+                        "explanations before or after the JSON, or reasoning blocks. "
+                        "Required JSON fields: goal_summary (string), steps (array of objects "
+                        "with step_id (integer, starting at 1 and sequential), tool_name "
+                        "(string, one of book_seat, pay_booking, get_booking_status), "
+                        "arguments (object of tool parameters), and purpose (string)), "
+                        "and contingency_note (string or null). Use only the listed tools."
                     ),
                 ),
                 (
@@ -122,10 +134,27 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
         self,
         goal_text: str,
         flights_payload: list[dict[str, Any]],
+        feedback: str | None = None,
     ) -> Any:
-        """Invokes structured output planner with fallback to function_calling mode."""
+        """Invokes structured output planner with fallback to function_calling mode.
+
+        Args:
+            goal_text: User goal or persona prompt.
+            flights_payload: Candidate flights returned by reconnaissance.
+            feedback: Optional validation error feedback from a previous rejected attempt.
+
+        Returns:
+            Raw structured planner output.
+        """
+        goal_with_feedback = goal_text
+        if feedback:
+            goal_with_feedback = (
+                f"{goal_text}\n\n"
+                f"CORRECTION REQUIRED: your previous plan was rejected. {feedback}\n"
+                "Re-emit a complete, schema-compliant plan. Do not repeat the invalid output."
+            )
         payload = {
-            "goal": goal_text,
+            "goal": goal_with_feedback,
             "flights_json": str(flights_payload),
         }
         try:
@@ -136,6 +165,68 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                 PlanSchema, method="function_calling"
             )
             return chain_fc.invoke(payload)
+
+    @staticmethod
+    def _extract_json_object(text: str) -> dict[str, Any] | None:
+        """Extracts the first JSON object from a raw model response.
+
+        Tolerates markdown code fences and conversational preambles emitted by
+        models that lack provider-level JSON schema enforcement.
+
+        Args:
+            text: Raw model response.
+
+        Returns:
+            Parsed JSON object, or None when no valid object is present.
+        """
+        import json as _json
+
+        stripped = text.strip()
+        candidates = [stripped]
+        if "```" in stripped:
+            for chunk in stripped.split("```"):
+                chunk = chunk.strip()
+                if chunk.startswith("json"):
+                    chunk = chunk[4:].strip()
+                candidates.append(chunk)
+        start = stripped.find("{")
+        end = stripped.rfind("}")
+        if start != -1 and end > start:
+            candidates.append(stripped[start : end + 1])
+        for candidate in candidates:
+            try:
+                parsed = _json.loads(candidate)
+            except (ValueError, TypeError):
+                continue
+            if isinstance(parsed, dict):
+                return parsed
+        return None
+
+    def _coerce_plan(self, raw_plan: Any) -> PlanSchema:
+        """Coerces raw planner output into a validated PlanSchema.
+
+        Args:
+            raw_plan: Structured output object, dictionary, or raw text.
+
+        Returns:
+            Validated PlanSchema.
+
+        Raises:
+            ValueError: When the raw output cannot be interpreted as a plan.
+        """
+        if isinstance(raw_plan, PlanSchema):
+            return raw_plan
+        if isinstance(raw_plan, dict):
+            return PlanSchema.model_validate(raw_plan)
+        if isinstance(raw_plan, str):
+            parsed = self._extract_json_object(raw_plan)
+            if parsed is not None:
+                return PlanSchema.model_validate(parsed)
+            raise ValueError(
+                "Planner returned plain text without a JSON plan object: "
+                f"{raw_plan[:300]}"
+            )
+        raise ValueError(f"Unsupported planner output type: {type(raw_plan)!r}")
 
     def run(
         self,
@@ -157,6 +248,10 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
         denied_tool_calls = 0
         user_prompt = (
             raw_prompt if raw_prompt is not None else constraints.to_prompt()
+        )
+        self.trace(
+            "user_submitted",
+            details={"goal": user_prompt, "constraints": constraints},
         )
 
         # Phase 1: Query candidate flights through the standard permission + tool pipeline
@@ -180,9 +275,21 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                 denial_reason=search_denial,
                 execution_result=None,
             )
+            self.trace(
+                "tool_denied",
+                details={
+                    "tool": "search_flights",
+                    "arguments": search_args,
+                    "reason": search_denial,
+                },
+            )
             handoff_report = self.create_handoff(
                 reason=f"Initial flight search denied: {search_denial}",
                 constraints=constraints,
+            )
+            self.trace(
+                "run_completed",
+                details={"status": "HANDOFF", "reason": "initial_search_denied"},
             )
             return HarnessResult(
                 status=HarnessStatus.HANDOFF,
@@ -198,6 +305,10 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
             )
 
         search_tool = self.tools["search_flights"]
+        self.trace(
+            "tool_started",
+            details={"tool": "search_flights", "arguments": search_args},
+        )
         try:
             search_res = search_tool.invoke(search_args)
         except Exception as exc:  # noqa: BLE001
@@ -216,11 +327,23 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
             denial_reason=None,
             execution_result=search_res,
         )
+        self.trace(
+            "tool_completed",
+            details={
+                "tool": "search_flights",
+                "arguments": search_args,
+                "result": search_res,
+            },
+        )
 
         if search_res.get("status") != "ok":
             handoff_report = self.create_handoff(
                 reason=f"Initial flight search failed: {search_res.get('error')}",
                 constraints=constraints,
+            )
+            self.trace(
+                "run_completed",
+                details={"status": "HANDOFF", "reason": "initial_search_failed"},
             )
             return HarnessResult(
                 status=HarnessStatus.HANDOFF,
@@ -240,28 +363,43 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
         # Phase 2: Plan synthesis
         approved_plan: PlanSchema | None = None
         synthesis_failure_reason = ""
+        feedback: str | None = None
         for attempt in range(1, self.max_plan_attempts + 1):
             total_model_calls += 1
+            self.trace(
+                "model_invoked",
+                details={"attempt": attempt, "phase": "plan_synthesis"},
+            )
             try:
-                raw_plan = self._invoke_planner(user_prompt, flights_payload)
+                raw_plan = self._invoke_planner(
+                    user_prompt, flights_payload, feedback=feedback
+                )
+                self.trace(
+                    "model_response",
+                    details={"attempt": attempt, "raw": raw_plan},
+                )
+                plan_draft: PlanSchema = self._coerce_plan(raw_plan)
             except Exception as exc:  # noqa: BLE001
+                feedback = f"{type(exc).__name__}: {exc}"
+                self.trace(
+                    "plan_rejected",
+                    details={"attempt": attempt, "error": feedback},
+                )
                 if attempt >= self.max_plan_attempts:
                     synthesis_failure_reason = (
-                        f"Plan synthesis failed after {attempt=}: {exc}"
+                        f"Plan synthesis failed after {attempt} attempt(s): {exc}"
                     )
                     approved_plan = None
                     break
                 continue
-            if isinstance(raw_plan, PlanSchema):
-                plan_draft: PlanSchema = raw_plan
-            elif isinstance(raw_plan, dict):
-                plan_draft = PlanSchema.model_validate(raw_plan)
-            else:
-                plan_draft = PlanSchema(goal_summary=str(raw_plan), steps=[])
 
             if plan_draft.is_empty:
                 # The model verified that no flight meets constraints
                 approved_plan = plan_draft
+                self.trace(
+                    "plan_synthesized",
+                    details={"attempt": attempt, "plan": plan_draft},
+                )
                 break
 
             # Human or automated review gate
@@ -269,9 +407,18 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                 is_approved = self.human_review_hook(plan_draft)
                 if is_approved:
                     approved_plan = plan_draft
+                    self.trace(
+                        "plan_synthesized",
+                        details={"attempt": attempt, "plan": plan_draft},
+                    )
                     break
+                feedback = "The plan was rejected by the review gate."
             else:
                 approved_plan = plan_draft
+                self.trace(
+                    "plan_synthesized",
+                    details={"attempt": attempt, "plan": plan_draft},
+                )
                 break
 
         # Check if plan is missing or empty
@@ -283,6 +430,10 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
             handoff_report = self.create_handoff(
                 reason=reason_msg,
                 constraints=constraints,
+            )
+            self.trace(
+                "run_completed",
+                details={"status": "HANDOFF", "reason": "empty_plan"},
             )
             return HarnessResult(
                 status=HarnessStatus.HANDOFF,
@@ -306,6 +457,14 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
             total_tool_calls += 1
             tool_name = step.tool_name
             resolved_args = self._resolve_placeholders(step.arguments, runtime_context)
+            self.trace(
+                "tool_started",
+                details={
+                    "tool": tool_name,
+                    "arguments": resolved_args,
+                    "step_id": step.step_id,
+                },
+            )
 
             denial_reason = self.check_permission(
                 tool_name=tool_name,
@@ -324,6 +483,15 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                     denial_reason=denial_reason,
                     execution_result=None,
                 )
+                self.trace(
+                    "tool_denied",
+                    details={
+                        "tool": tool_name,
+                        "arguments": resolved_args,
+                        "reason": denial_reason,
+                        "source": "permission_policy",
+                    },
+                )
                 break
 
             target_tool = self.tools.get(tool_name)
@@ -337,6 +505,15 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                     permitted=False,
                     denial_reason=failure_reason,
                     execution_result=None,
+                )
+                self.trace(
+                    "tool_denied",
+                    details={
+                        "tool": tool_name,
+                        "arguments": resolved_args,
+                        "reason": failure_reason,
+                        "source": "unregistered_tool",
+                    },
                 )
                 break
 
@@ -360,6 +537,14 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
                 denial_reason=None,
                 execution_result=result_payload,
             )
+            self.trace(
+                "tool_completed",
+                details={
+                    "tool": tool_name,
+                    "arguments": resolved_args,
+                    "result": result_payload,
+                },
+            )
 
             if isinstance(result_payload, dict):
                 # Populate dynamic context for subsequent step placeholders
@@ -374,8 +559,16 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
 
         # Phase 4: Verification
         is_done, confirmed_booking = self.verify_completion(constraints)
+        self.trace(
+            "verifier_checked",
+            details={"is_done": is_done, "booking": confirmed_booking},
+        )
 
         if is_done and confirmed_booking and not execution_failed:
+            self.trace(
+                "run_completed",
+                details={"status": "SUCCESS", "model_calls": total_model_calls},
+            )
             return HarnessResult(
                 status=HarnessStatus.SUCCESS,
                 is_done=True,
@@ -398,6 +591,13 @@ class PlanThenExecuteFlightHarness(BaseFlightHarness):
             constraints=constraints,
         )
 
+        self.trace(
+            "run_completed",
+            details={
+                "status": "HANDOFF",
+                "reason": failure_reason or "verification_failed",
+            },
+        )
         return HarnessResult(
             status=HarnessStatus.HANDOFF,
             is_done=False,

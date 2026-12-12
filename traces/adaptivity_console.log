@@ -1,0 +1,594 @@
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1988, in _generate
+    raw_response = self.client.with_raw_response.create(**payload)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_legacy_response.py", line 369, in wrapped
+    return cast(LegacyAPIResponse[R], func(*args, **kwargs))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1318, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1440, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1213, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'boundless', 'fallbacksAvailable': ['deepinfra', 'novita', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'boundless'}, 'clientSessionId': 'cec416c33bda145525f728885e73e0fa', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NQKTCGEJT7J3TFJVKHPT72'}}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 980, in main
+    records.append(future.result())
+                   ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 766, in run_one
+    result = harness.run(script.constraints)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 502, in run
+    self._execute_micro_react_stage(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 221, in _execute_micro_react_stage
+    response: AIMessage = bound_model.invoke(messages)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6018, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1993, in _generate
+    _handle_openai_api_error(e)
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 736, in _handle_openai_api_error
+    raise OpenAIRateLimitError(
+langchain_openai.chat_models.base.OpenAIRateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'boundless', 'fallbacksAvailable': ['deepinfra', 'novita', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'boundless'}, 'clientSessionId': 'cec416c33bda145525f728885e73e0fa', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NQKTCGEJT7J3TFJVKHPT72'}}}
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1988, in _generate
+    raw_response = self.client.with_raw_response.create(**payload)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_legacy_response.py", line 369, in wrapped
+    return cast(LegacyAPIResponse[R], func(*args, **kwargs))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1318, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1440, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1213, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'xiaomi', 'fallbacksAvailable': ['boundless', 'deepinfra', 'novita', 'tencent'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'xiaomi'}, 'clientSessionId': '5b1ef1de0a84677e9538c25c7fc279b4', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NQKTCKMZBZ4MJYF0C9A240'}}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 980, in main
+    records.append(future.result())
+                   ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 766, in run_one
+    result = harness.run(script.constraints)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_react.py", line 119, in run
+    ai_response: AIMessage = bound_model.invoke(messages)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6018, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1993, in _generate
+    _handle_openai_api_error(e)
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 736, in _handle_openai_api_error
+    raise OpenAIRateLimitError(
+langchain_openai.chat_models.base.OpenAIRateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'xiaomi', 'fallbacksAvailable': ['boundless', 'deepinfra', 'novita', 'tencent'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'xiaomi'}, 'clientSessionId': '5b1ef1de0a84677e9538c25c7fc279b4', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NQKTCKMZBZ4MJYF0C9A240'}}}
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1988, in _generate
+    raw_response = self.client.with_raw_response.create(**payload)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_legacy_response.py", line 369, in wrapped
+    return cast(LegacyAPIResponse[R], func(*args, **kwargs))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1318, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1440, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1213, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'xiaomi', 'fallbacksAvailable': ['boundless', 'deepinfra', 'novita', 'tencent'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'xiaomi'}, 'clientSessionId': '5b1ef1de0a84677e9538c25c7fc279b4', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NQKTF6FGE4Q4QRB4EBWVB4'}}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 980, in main
+    records.append(future.result())
+                   ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 766, in run_one
+    result = harness.run(script.constraints)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_react.py", line 119, in run
+    ai_response: AIMessage = bound_model.invoke(messages)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6018, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1993, in _generate
+    _handle_openai_api_error(e)
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 736, in _handle_openai_api_error
+    raise OpenAIRateLimitError(
+langchain_openai.chat_models.base.OpenAIRateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'xiaomi', 'fallbacksAvailable': ['boundless', 'deepinfra', 'novita', 'tencent'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'xiaomi'}, 'clientSessionId': '5b1ef1de0a84677e9538c25c7fc279b4', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NQKTF6FGE4Q4QRB4EBWVB4'}}}
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1988, in _generate
+    raw_response = self.client.with_raw_response.create(**payload)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_legacy_response.py", line 369, in wrapped
+    return cast(LegacyAPIResponse[R], func(*args, **kwargs))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1318, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1440, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1213, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'novita', 'fallbacksAvailable': ['boundless', 'deepinfra', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'novita'}, 'clientSessionId': 'cec416c33bda145525f728885e73e0fa', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NQYT15YDCRM68Y5DKJYWF1'}}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 980, in main
+    records.append(future.result())
+                   ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 766, in run_one
+    result = harness.run(script.constraints)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 502, in run
+    self._execute_micro_react_stage(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 221, in _execute_micro_react_stage
+    response: AIMessage = bound_model.invoke(messages)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6018, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1993, in _generate
+    _handle_openai_api_error(e)
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 736, in _handle_openai_api_error
+    raise OpenAIRateLimitError(
+langchain_openai.chat_models.base.OpenAIRateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'novita', 'fallbacksAvailable': ['boundless', 'deepinfra', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'novita'}, 'clientSessionId': 'cec416c33bda145525f728885e73e0fa', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NQYT15YDCRM68Y5DKJYWF1'}}}
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1988, in _generate
+    raw_response = self.client.with_raw_response.create(**payload)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_legacy_response.py", line 369, in wrapped
+    return cast(LegacyAPIResponse[R], func(*args, **kwargs))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1318, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1440, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1213, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'novita', 'fallbacksAvailable': ['boundless', 'deepinfra', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'novita'}, 'clientSessionId': 'cec416c33bda145525f728885e73e0fa', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NQYTC4R2KM420769F6Y3EF'}}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 980, in main
+    records.append(future.result())
+                   ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 766, in run_one
+    result = harness.run(script.constraints)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 502, in run
+    self._execute_micro_react_stage(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 221, in _execute_micro_react_stage
+    response: AIMessage = bound_model.invoke(messages)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6018, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1993, in _generate
+    _handle_openai_api_error(e)
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 736, in _handle_openai_api_error
+    raise OpenAIRateLimitError(
+langchain_openai.chat_models.base.OpenAIRateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'novita', 'fallbacksAvailable': ['boundless', 'deepinfra', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'novita'}, 'clientSessionId': 'cec416c33bda145525f728885e73e0fa', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NQYTC4R2KM420769F6Y3EF'}}}
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1988, in _generate
+    raw_response = self.client.with_raw_response.create(**payload)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_legacy_response.py", line 369, in wrapped
+    return cast(LegacyAPIResponse[R], func(*args, **kwargs))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1318, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1440, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1213, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 34s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 34s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 34s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'deepinfra', 'fallbacksAvailable': ['boundless', 'novita', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'deepinfra'}, 'clientSessionId': 'e567ff396e5bd0eea6141ce3ef26e292', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NSXTPZXXNZSTCP0B06XNWH'}}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 980, in main
+    run_index,
+               
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 766, in run_one
+    try:
+         
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 502, in run
+    self._execute_micro_react_stage(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 221, in _execute_micro_react_stage
+    response: AIMessage = bound_model.invoke(messages)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6018, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1993, in _generate
+    _handle_openai_api_error(e)
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 736, in _handle_openai_api_error
+    raise OpenAIRateLimitError(
+langchain_openai.chat_models.base.OpenAIRateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 34s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 34s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 34s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'deepinfra', 'fallbacksAvailable': ['boundless', 'novita', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'deepinfra'}, 'clientSessionId': 'e567ff396e5bd0eea6141ce3ef26e292', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NSXTPZXXNZSTCP0B06XNWH'}}}
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1988, in _generate
+    raw_response = self.client.with_raw_response.create(**payload)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_legacy_response.py", line 369, in wrapped
+    return cast(LegacyAPIResponse[R], func(*args, **kwargs))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1318, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1440, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1213, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'boundless', 'fallbacksAvailable': ['deepinfra', 'novita', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'boundless'}, 'clientSessionId': 'c4baee0af241919d175d8eec51ecee1a', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NY0WV9AG8J33M6CKARHAZM'}}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 980, in main
+    run_index,
+               
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 766, in run_one
+    try:
+         
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 502, in run
+    self._execute_micro_react_stage(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 221, in _execute_micro_react_stage
+    response: AIMessage = bound_model.invoke(messages)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6018, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1993, in _generate
+    _handle_openai_api_error(e)
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 736, in _handle_openai_api_error
+    raise OpenAIRateLimitError(
+langchain_openai.chat_models.base.OpenAIRateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'boundless', 'fallbacksAvailable': ['deepinfra', 'novita', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'boundless'}, 'clientSessionId': 'c4baee0af241919d175d8eec51ecee1a', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NY0WV9AG8J33M6CKARHAZM'}}}
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1988, in _generate
+    raw_response = self.client.with_raw_response.create(**payload)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_legacy_response.py", line 369, in wrapped
+    return cast(LegacyAPIResponse[R], func(*args, **kwargs))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1318, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1440, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1213, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 59s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 59s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 59s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'novita', 'fallbacksAvailable': ['boundless', 'deepinfra', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'novita'}, 'clientSessionId': 'e567ff396e5bd0eea6141ce3ef26e292', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NYFHFVTF1PXRHJCTDM2CR2'}}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 980, in main
+    run_index,
+               
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 766, in run_one
+    try:
+         
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 502, in run
+    self._execute_micro_react_stage(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 221, in _execute_micro_react_stage
+    response: AIMessage = bound_model.invoke(messages)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6018, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1993, in _generate
+    _handle_openai_api_error(e)
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 736, in _handle_openai_api_error
+    raise OpenAIRateLimitError(
+langchain_openai.chat_models.base.OpenAIRateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 59s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 59s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 59s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'novita', 'fallbacksAvailable': ['boundless', 'deepinfra', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'novita'}, 'clientSessionId': 'e567ff396e5bd0eea6141ce3ef26e292', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NYFHFVTF1PXRHJCTDM2CR2'}}}
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1988, in _generate
+    raw_response = self.client.with_raw_response.create(**payload)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_legacy_response.py", line 369, in wrapped
+    return cast(LegacyAPIResponse[R], func(*args, **kwargs))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1318, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1440, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1213, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'xiaomi', 'fallbacksAvailable': ['boundless', 'deepinfra', 'novita', 'tencent'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'xiaomi'}, 'clientSessionId': 'e567ff396e5bd0eea6141ce3ef26e292', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NYN1C5QG6VA679PRPW7F4W'}}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 980, in main
+    run_index,
+               
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 766, in run_one
+    try:
+         
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 502, in run
+    self._execute_micro_react_stage(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_hybrid.py", line 221, in _execute_micro_react_stage
+    response: AIMessage = bound_model.invoke(messages)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6018, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1993, in _generate
+    _handle_openai_api_error(e)
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 736, in _handle_openai_api_error
+    raise OpenAIRateLimitError(
+langchain_openai.chat_models.base.OpenAIRateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on boundless: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'xiaomi', 'fallbacksAvailable': ['boundless', 'deepinfra', 'novita', 'tencent'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'xiaomi'}, 'clientSessionId': 'e567ff396e5bd0eea6141ce3ef26e292', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NYN1C5QG6VA679PRPW7F4W'}}}
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1988, in _generate
+    raw_response = self.client.with_raw_response.create(**payload)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_legacy_response.py", line 369, in wrapped
+    return cast(LegacyAPIResponse[R], func(*args, **kwargs))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_utils\_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\resources\chat\completions\completions.py", line 1318, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1440, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\openai\_base_client.py", line 1213, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'boundless', 'fallbacksAvailable': ['deepinfra', 'novita', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'boundless'}, 'clientSessionId': '5b1ef1de0a84677e9538c25c7fc279b4', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NYRPGHH2215AJQ6SHQ9BEM'}}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 980, in main
+    run_index,
+               
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\phanm\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\runners\run_adaptivity_benchmark.py", line 766, in run_one
+    try:
+         
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\flight_agent\core\harness_react.py", line 119, in run
+    ai_response: AIMessage = bound_model.invoke(messages)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6018, in invoke
+    return self.bound.invoke(
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 488, in invoke
+    self.generate_prompt(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1877, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1684, in generate
+    self._generate_with_cache(
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2022, in _generate_with_cache
+    result = self._generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 1993, in _generate
+    _handle_openai_api_error(e)
+  File "C:\Users\phanm\Projects\_agy_work_dir\FlightAgent\.venv\Lib\site-packages\langchain_openai\chat_models\base.py", line 736, in _handle_openai_api_error
+    raise OpenAIRateLimitError(
+langchain_openai.chat_models.base.OpenAIRateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'param': {'error': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.', 'type': 'rate_limit_exceeded', 'statusCode': 429, 'name': 'RateLimitExceededError', 'message': 'Rate limit exceeded for xiaomi/mimo-v2.6-flash on tencent: limit of 5 requests per minute reached. Retry after 60s. To request a higher limit, contact your Vercel account team or https://vercel.com/contact/sales.'}}, 'providerMetadata': {'gateway': {'routing': {'originalModelId': 'xiaomi/mimo-v2.6-flash', 'resolvedProvider': 'boundless', 'fallbacksAvailable': ['deepinfra', 'novita', 'tencent', 'xiaomi'], 'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'modelAttemptCount': 1, 'modelAttempts': [{'canonicalSlug': 'xiaomi/mimo-v2.6-flash', 'success': False, 'providerAttemptCount': 0, 'providerAttempts': []}], 'totalProviderAttemptCount': 0, 'affinity': {'pinned': True, 'pinnedProvider': 'boundless'}, 'clientSessionId': '5b1ef1de0a84677e9538c25c7fc279b4', 'clientSessionIdSource': 'fingerprint'}, 'generationId': 'gen_01M9NYRPGHH2215AJQ6SHQ9BEM'}}}

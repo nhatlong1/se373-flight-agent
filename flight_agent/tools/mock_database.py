@@ -458,6 +458,11 @@ class MockFlightDatabase:
                 coerced = dict(updates)
                 base_date = str(coerced.pop("date", flight.departure_date))
 
+                if "date" in updates:
+                    if "departure_time" not in coerced:
+                        coerced["departure_time"] = f"{base_date}T{flight.departure_clock}:00"
+                    if "arrival_time" not in coerced:
+                        coerced["arrival_time"] = f"{base_date}T{flight.arrival_time[11:19]}"
                 if "departure_time" in coerced:
                     coerced["departure_time"] = self._coerce_iso_timestamp(
                         base_date, str(coerced["departure_time"])

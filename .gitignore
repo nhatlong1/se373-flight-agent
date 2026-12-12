@@ -7,3 +7,8 @@ __pycache__/
 *.json
 # Whitelist all intended JSON files individually
 !package.json
+BRANCH_ANALYSIS_AND_*.md
+harness_com*.md
+SCENARIOS*.md
+test_uit_connection.py
+uit_tool_middleware.py

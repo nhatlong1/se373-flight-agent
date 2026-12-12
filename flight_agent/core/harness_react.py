@@ -21,6 +21,7 @@ from langchain_core.messages import (
 from langchain_core.tools import BaseTool
 
 from flight_agent.harness.base_harness import BaseFlightHarness
+from flight_agent.harness.jsonl_tracer import JSONLTracer
 from flight_agent.harness.permission import (
     FlightDatabaseProtocol,
     PermissionPolicyProtocol,
@@ -46,6 +47,7 @@ class ReActFlightHarness(BaseFlightHarness):
         permission_policy: PermissionPolicyProtocol | None = None,
         max_iterations: int = 10,
         system_prompt: str | None = None,
+        tracer: JSONLTracer | None = None,
     ) -> None:
         """Initializes the ReAct harness with model, database, permission policy, and iteration limit.
 
@@ -55,8 +57,9 @@ class ReActFlightHarness(BaseFlightHarness):
             permission_policy: Optional PermissionPolicyProtocol instance.
             max_iterations: Maximum model reasoning steps permitted.
             system_prompt: Optional custom system instructions.
+            tracer: Optional JSONLTracer recording structured execution events.
         """
-        super().__init__(db=db, permission_policy=permission_policy)
+        super().__init__(db=db, permission_policy=permission_policy, tracer=tracer)
         self.model: BaseChatModel = model
         self.max_iterations: int = max_iterations
         self.toolkit: FlightToolKit = FlightToolKit(self.db)
@@ -92,6 +95,10 @@ class ReActFlightHarness(BaseFlightHarness):
             SystemMessage(content=self.system_prompt),
             HumanMessage(content=user_prompt),
         ]
+        self.trace(
+            "user_submitted",
+            details={"goal": user_prompt, "constraints": constraints},
+        )
 
         total_model_calls = 0
         total_tool_calls = 0
@@ -108,11 +115,20 @@ class ReActFlightHarness(BaseFlightHarness):
 
         for iteration in range(1, self.max_iterations + 1):
             total_model_calls += 1
+            self.trace("model_invoked", details={"iteration": iteration})
             ai_response: AIMessage = bound_model.invoke(messages)
             messages.append(ai_response)
 
             # Check if model emitted any tool calls
             tool_calls = getattr(ai_response, "tool_calls", None) or []
+            self.trace(
+                "model_response",
+                details={
+                    "iteration": iteration,
+                    "content": ai_response.content,
+                    "tool_calls": tool_calls,
+                },
+            )
             if not tool_calls:
                 # Model provided a direct textual answer without further tool requests
                 termination_reason = "Model concluded conversation"
@@ -137,6 +153,15 @@ class ReActFlightHarness(BaseFlightHarness):
                         permitted=False,
                         denial_reason=denial_reason,
                         execution_result=None,
+                    )
+                    self.trace(
+                        "tool_denied",
+                        details={
+                            "tool": tool_name,
+                            "arguments": raw_args,
+                            "reason": denial_reason,
+                            "source": "loop_detector",
+                        },
                     )
                     denied_tool_calls += 1
                     termination_reason = denial_reason
@@ -170,6 +195,15 @@ class ReActFlightHarness(BaseFlightHarness):
                         denial_reason=denial_reason,
                         execution_result=None,
                     )
+                    self.trace(
+                        "tool_denied",
+                        details={
+                            "tool": tool_name,
+                            "arguments": raw_args,
+                            "reason": denial_reason,
+                            "source": "permission_policy",
+                        },
+                    )
                     messages.append(
                         ToolMessage(
                             content=json.dumps(blocked_result),
@@ -178,6 +212,10 @@ class ReActFlightHarness(BaseFlightHarness):
                     )
                 else:
                     target_tool = self.tools.get(tool_name)
+                    self.trace(
+                        "tool_started",
+                        details={"tool": tool_name, "arguments": raw_args},
+                    )
                     if target_tool is None:
                         tool_output = {
                             "status": "error",
@@ -201,6 +239,14 @@ class ReActFlightHarness(BaseFlightHarness):
                         permitted=True,
                         denial_reason=None,
                         execution_result=tool_output,
+                    )
+                    self.trace(
+                        "tool_completed",
+                        details={
+                            "tool": tool_name,
+                            "arguments": raw_args,
+                            "result": tool_output,
+                        },
                     )
                     messages.append(
                         ToolMessage(
@@ -234,8 +280,16 @@ class ReActFlightHarness(BaseFlightHarness):
             termination_reason = f"Tool hallucination detected: facts {fake_facts} do not come from any tool result."
 
         is_done, confirmed_booking = self.verify_completion(constraints)
+        self.trace(
+            "verifier_checked",
+            details={"is_done": is_done, "booking": confirmed_booking},
+        )
 
         if is_done and confirmed_booking:
+            self.trace(
+                "run_completed",
+                details={"status": "SUCCESS", "model_calls": total_model_calls},
+            )
             return HarnessResult(
                 status=HarnessStatus.SUCCESS,
                 is_done=True,
@@ -258,6 +312,14 @@ class ReActFlightHarness(BaseFlightHarness):
             constraints=constraints,
         )
 
+        self.trace(
+            "run_completed",
+            details={
+                "status": "HANDOFF",
+                "model_calls": total_model_calls,
+                "reason": termination_reason,
+            },
+        )
         return HarnessResult(
             status=HarnessStatus.HANDOFF,
             is_done=False,

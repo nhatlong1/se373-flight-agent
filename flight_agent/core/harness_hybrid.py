@@ -20,6 +20,7 @@ from langchain_core.messages import (
 )
 
 from flight_agent.harness.base_harness import BaseFlightHarness
+from flight_agent.harness.jsonl_tracer import JSONLTracer
 from flight_agent.harness.permission import (
     FlightDatabaseProtocol,
     PermissionPolicyProtocol,
@@ -55,6 +56,7 @@ class HybridFlightHarness(BaseFlightHarness):
         db: FlightDatabaseProtocol | None = None,
         permission_policy: PermissionPolicyProtocol | None = None,
         stage_step_limit: int = 4,
+        tracer: JSONLTracer | None = None,
     ) -> None:
         """Initialise The Hybrid harness.
 
@@ -65,9 +67,10 @@ class HybridFlightHarness(BaseFlightHarness):
             db: Optional FlightDatabaseProtocol instance.
             permission_policy: Optional PermissionPolicyProtocol instance.
             stage_step_limit: Step budget for each stage's micro-ReAct loop.
+            tracer: Optional JSONLTracer recording structured execution events.
 
         """
-        super().__init__(db=db, permission_policy=permission_policy)
+        super().__init__(db=db, permission_policy=permission_policy, tracer=tracer)
         self.model: BaseChatModel = model
         self.stage_step_limit: int = stage_step_limit
         self.toolkit: FlightToolKit = FlightToolKit(self.db)
@@ -164,6 +167,16 @@ class HybridFlightHarness(BaseFlightHarness):
 
         """
         stage.status = StageStatus.ACTIVE
+        self.trace(
+            "stage_transition",
+            stage=stage.stage_id,
+            details={
+                "phase": "entered",
+                "stage_type": stage.stage_type,
+                "allowed_tools": stage.allowed_tools,
+                "objective": stage.objective,
+            },
+        )
         stage_tools = {
             name: tool
             for name, tool in self.tools.items()
@@ -200,10 +213,24 @@ class HybridFlightHarness(BaseFlightHarness):
 
         for step in range(1, stage.max_react_steps + 1):
             model_calls += 1
+            self.trace(
+                "model_invoked",
+                stage=stage.stage_id,
+                details={"step": step},
+            )
             response: AIMessage = bound_model.invoke(messages)
             messages.append(response)
 
             emitted_calls = getattr(response, "tool_calls", None) or []
+            self.trace(
+                "model_response",
+                stage=stage.stage_id,
+                details={
+                    "step": step,
+                    "content": response.content,
+                    "tool_calls": emitted_calls,
+                },
+            )
             if not emitted_calls:
                 # Stage ReAct loop concluded with text output
                 last_text = (
@@ -242,6 +269,16 @@ class HybridFlightHarness(BaseFlightHarness):
                         denial_reason=err_msg,
                         execution_result=None,
                     )
+                    self.trace(
+                        "tool_denied",
+                        stage=stage.stage_id,
+                        details={
+                            "tool": t_name,
+                            "arguments": raw_args,
+                            "reason": err_msg,
+                            "source": "loop_detector",
+                        },
+                    )
                     messages.append(
                         ToolMessage(
                             content=json.dumps({"status": "denied", "error": err_msg}),
@@ -264,6 +301,16 @@ class HybridFlightHarness(BaseFlightHarness):
                         permitted=False,
                         denial_reason=err_msg,
                         execution_result=None,
+                    )
+                    self.trace(
+                        "tool_denied",
+                        stage=stage.stage_id,
+                        details={
+                            "tool": t_name,
+                            "arguments": raw_args,
+                            "reason": err_msg,
+                            "source": "stage_scope",
+                        },
                     )
                     messages.append(
                         ToolMessage(
@@ -290,6 +337,16 @@ class HybridFlightHarness(BaseFlightHarness):
                         denial_reason=denial_reason,
                         execution_result=None,
                     )
+                    self.trace(
+                        "tool_denied",
+                        stage=stage.stage_id,
+                        details={
+                            "tool": t_name,
+                            "arguments": raw_args,
+                            "reason": denial_reason,
+                            "source": "permission_policy",
+                        },
+                    )
                     messages.append(
                         ToolMessage(
                             content=json.dumps(
@@ -302,6 +359,11 @@ class HybridFlightHarness(BaseFlightHarness):
 
                 # execute permitted tool
                 target_tool = stage_tools.get(t_name)
+                self.trace(
+                    "tool_started",
+                    stage=stage.stage_id,
+                    details={"tool": t_name, "arguments": raw_args},
+                )
                 try:
                     tool_res: dict[str, Any] = (
                         target_tool.invoke(raw_args)
@@ -323,6 +385,15 @@ class HybridFlightHarness(BaseFlightHarness):
                     permitted=True,
                     denial_reason=None,
                     execution_result=tool_res,
+                )
+                self.trace(
+                    "tool_completed",
+                    stage=stage.stage_id,
+                    details={
+                        "tool": t_name,
+                        "arguments": raw_args,
+                        "result": tool_res,
+                    },
                 )
                 messages.append(
                     ToolMessage(
@@ -412,6 +483,10 @@ class HybridFlightHarness(BaseFlightHarness):
         user_goal = (
             raw_prompt if raw_prompt is not None else constraints.to_prompt()
         )
+        self.trace(
+            "user_submitted",
+            details={"goal": user_goal, "constraints": constraints},
+        )
         macro_plan = self._build_default_macro_plan(constraints, user_goal=user_goal)
         stage_context = HybridStageContext()
 
@@ -434,6 +509,16 @@ class HybridFlightHarness(BaseFlightHarness):
             total_model_calls += m_calls
             total_tool_calls += t_calls
             denied_tool_calls += d_calls
+            self.trace(
+                "stage_transition",
+                stage=stage.stage_id,
+                details={
+                    "phase": "exited",
+                    "status": stage.status,
+                    "success": success,
+                    "reason": reason,
+                },
+            )
 
             if not success:
                 failure_stage = stage
@@ -445,8 +530,16 @@ class HybridFlightHarness(BaseFlightHarness):
 
         # verification against system database
         is_done, confirmed_booking = self.verify_completion(constraints)
+        self.trace(
+            "verifier_checked",
+            details={"is_done": is_done, "booking": confirmed_booking},
+        )
 
         if is_done and confirmed_booking and failure_stage is None:
+            self.trace(
+                "run_completed",
+                details={"status": "SUCCESS", "model_calls": total_model_calls},
+            )
             return HarnessResult(
                 status=HarnessStatus.SUCCESS,
                 is_done=True,
@@ -474,6 +567,14 @@ class HybridFlightHarness(BaseFlightHarness):
             constraints=constraints,
         )
 
+        self.trace(
+            "run_completed",
+            details={
+                "status": "HANDOFF",
+                "reason": failure_reason or "verification_failed",
+                "stage": failure_stage.stage_id if failure_stage else None,
+            },
+        )
         return HarnessResult(
             status=HarnessStatus.HANDOFF,
             is_done=False,
