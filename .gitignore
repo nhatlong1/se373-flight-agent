@@ -12,3 +12,5 @@ harness_com*.md
 SCENARIOS*.md
 test_uit_connection.py
 uit_tool_middleware.py
+# Combined comparison tables are a deliverable, not a private working doc
+!traces/HARNESS_COMPARISON_TABLES.md
